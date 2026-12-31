@@ -58,6 +58,16 @@ fn disk_file_concurrent_reads_and_errors() {
         })
     ));
 
+    // A part of a tensor, and one that goes beyond its end.
+    let whole = file.read("a").unwrap();
+    let mut part = [0_u8; 8];
+    file.read_part_into("a", 4, &mut part).unwrap();
+    assert_eq!(part, whole[4..12]);
+    for start in [9, u64::MAX] {
+        let result = file.read_part_into("a", start, &mut part);
+        assert!(matches!(result, Err(Error::BufferLength { .. })));
+    }
+
     // Missing tensor.
     assert!(matches!(
         file.read("nope"),

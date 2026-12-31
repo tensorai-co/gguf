@@ -79,18 +79,38 @@ impl GgufFile {
     /// Fails if there is no such tensor, if `buffer.len()` is not exactly the
     /// tensor's byte length, or if reading fails.
     pub fn read_into(&self, name: &str, buffer: &mut [u8]) -> Result<()> {
-        let info = self.header.require(name)?;
+        let expected = self.header.require(name)?.byte_len();
         let actual = buffer.len() as u64;
-        if info.byte_len() != actual {
+        if expected != actual {
+            return Err(Error::BufferLength { expected, actual });
+        }
+        self.read_part_into(name, 0, buffer)
+    }
+
+    /// Reads a part of one tensor's raw bytes into `buffer`, from the byte
+    /// `start` of the tensor on.
+    ///
+    /// This saves memory with large tensors, such as the experts of a layer,
+    /// which are all in one.
+    ///
+    /// # Errors
+    ///
+    /// Fails if there is no such tensor, if the part goes beyond its end, or
+    /// if reading fails.
+    pub fn read_part_into(&self, name: &str, start: u64, buffer: &mut [u8]) -> Result<()> {
+        let info = self.header.require(name)?;
+        let end = start.checked_add(buffer.len() as u64);
+        if end.is_none_or(|end| end > info.byte_len()) {
             return Err(Error::BufferLength {
-                expected: info.byte_len(),
-                actual,
+                expected: info.byte_len().saturating_sub(start),
+                actual: buffer.len() as u64,
             });
         }
         let offset = self
             .header
             .data_start()
             .checked_add(info.offset)
+            .and_then(|offset| offset.checked_add(start))
             .ok_or_else(|| Error::layout(name.to_owned(), LayoutError::SizeOverflow))?;
         read_exact_at(&self.file, buffer, offset)
             .map_err(|error| Error::from(error).in_file(&self.path))

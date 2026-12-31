@@ -114,6 +114,17 @@ impl Checkpoint {
         self.file(name)?.read_into(name, buffer)
     }
 
+    /// Reads a part of one tensor's raw bytes into `buffer`, from the byte
+    /// `start` of the tensor on.
+    ///
+    /// # Errors
+    ///
+    /// Fails if there is no such tensor, if the part goes beyond its end, or
+    /// if reading fails.
+    pub fn read_part_into(&self, name: &str, start: u64, buffer: &mut [u8]) -> Result<()> {
+        self.file(name)?.read_part_into(name, start, buffer)
+    }
+
     fn file(&self, name: &str) -> Result<&GgufFile> {
         match self.index.get(name) {
             Some(&position) => Ok(&self.files[position]),
