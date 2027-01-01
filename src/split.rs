@@ -160,8 +160,11 @@ pub(crate) fn validate_split_metadata(files: &[GgufFile]) -> Result<()> {
 
     for (idx, file) in files.iter().enumerate() {
         let meta = file.header().metadata();
+        // A file that was merged again keeps the key, with 0.
+        let is_merged = |count| count == 0 && expected_count == 1;
         if let Some(count) = meta.count(SPLIT_COUNT_KEY)
             && count != expected_count
+            && !is_merged(count)
         {
             return Err(Error::Split(SplitError::MetadataMismatch {
                 detail: format!(

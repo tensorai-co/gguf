@@ -131,3 +131,18 @@ fn checkpoint_rejects_duplicate_tensors_and_bad_split_metadata() {
         Error::Split(SplitError::MetadataMismatch { .. })
     ));
 }
+
+#[test]
+fn a_merged_file_declares_no_shards() {
+    let data = [1.0_f32; 4];
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("merged.gguf");
+    let mut w = Writer::new();
+    w.metadata("split.no", 0_u16)
+        .metadata("split.count", 0_u16)
+        .metadata("split.tensors.count", 1_i32)
+        .tensor("w", TensorView::from_slice([4], &data).unwrap())
+        .unwrap();
+    w.save(&path).unwrap();
+    assert!(Checkpoint::open(&path).is_ok());
+}

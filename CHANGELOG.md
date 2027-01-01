@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Files that were merged again open. They declare `split.count` as 0.
+
 ## 0.1.0
 
 Initial release: GGUF v2/v3 reader, memory-mapped reader, streaming disk reader,
